@@ -1,0 +1,16 @@
+# 本地运行数据与凭据（不提交）
+config.json
+cookies.txt
+data/
+*.log
+crash.log
+
+# 打包临时产物
+.build_tmp/
+_bili_runtime/
+src/dist/
+src/build/
+src/*.spec
+__pycache__/
+*.py[cod]
+.pytest_cache/
