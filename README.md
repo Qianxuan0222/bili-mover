@@ -178,27 +178,48 @@ src/
 
 > 程序是单文件，不需要安装 Python，也不会写注册表。
 
-### 2. 配置代理
+### 2. 配置代理（Clash / v2ray）
 
-1. 打开 Clash（或同类工具），确认「混合端口」，常见是 `7897`
-2. 程序里进「设置」→ `proxy` 填 `http://127.0.0.1:7897` → 保存
-3. 回到「检查更新」点一次，能列出视频就说明代理通了
+程序下载 YouTube 时会走你填的代理；**上传 B 站不走代理**（本机直连）。分三种情况：
 
-### 3. 配置 YouTube cookies（可选，推荐）
+**情况 A：Clash 开了「系统代理」**（最常见）
 
-**方式 A：程序内导出**
+1. 打开 Clash，看首页或设置里的「混合端口 / HTTP 端口」，常见是 `7897`
+2. 程序「设置」→ `proxy` 填 `http://127.0.0.1:7897` → 保存
 
-1. 完全退出 Edge（任务管理器里确认没有 msedge.exe）
-2. 「设置」→ 点「从 Edge 导出 cookies.txt」
-3. 成功后会自动填好 `yt_cookies_file`
+**情况 B：Clash 开了「TUN 模式」**
 
-**方式 B：手动导出**
+- TUN 会把全局流量接管，**`proxy` 可以留空**，程序会自动走系统网络
+- 如果留空后拉不到列表，再填 `http://127.0.0.1:7897` 试试
 
-1. 浏览器装扩展 *Get cookies.txt LOCALLY*，登录 YouTube 后导出 `youtube.com` 的 cookies
-2. 保存为 `cookies.txt`，放到 exe 同目录
-3. 「设置」→ `yt_cookies_file` 填该文件路径
+**情况 C：v2rayN / 其他客户端**
 
-**什么时候需要它**：下载报 `Sign in to confirm you're not a bot`、或频道列表拉不出来。
+- 填它提供的本地端口，例如 `http://127.0.0.1:10809` 或 `socks5://127.0.0.1:10808`
+
+**怎么确认配好了**：保存后去「检查更新」点「立即检查」，能列出视频就说明通了；也可以先在浏览器打开 youtube.com 确认能访问。
+
+### 3. 导出 YouTube cookies（详细）
+
+**为什么要**：YouTube 对匿名请求有限制，出现 `Sign in to confirm you're not a bot`、下载 403、或频道列表拉不全时，就需要登录态。
+
+**方式 A：程序内从 Edge 导出（最简单）**
+
+1. 用 Edge 打开 youtube.com 并登录，确认能正常看视频
+2. **完全退出 Edge**（任务管理器里结束所有 `msedge.exe`，右下角托盘也要退）
+3. 程序「设置」→ 点「从 Edge 导出 cookies.txt」
+4. 导出成功后会自动填好 `yt_cookies_file`（默认在程序目录的 `cookies.txt`）
+5. 如果提示读取失败，通常是 Edge 没退干净，再关一次重试
+
+**方式 B：浏览器扩展导出（Chrome / Edge 都行）**
+
+1. 在扩展商店安装 **Get cookies.txt LOCALLY**
+2. 打开 youtube.com 并登录 → 点扩展图标 → Export → 保存
+3. 把文件重命名为 `cookies.txt`，放到程序目录（例如 `D:\搬运助手\cookies.txt`）
+4. 「设置」→ `yt_cookies_file` 填**绝对路径**，如 `D:\搬运助手\cookies.txt`
+
+**什么时候要重新导出**：cookies 一般能管几个月；下载突然报 403 / `Sign in to confirm` 就是失效了，重新导出覆盖即可。
+
+> 🔒 cookies 等于你的 YouTube 登录态，别发给别人；程序只在本地读取，不会上传。
 
 ### 4. 登录 B 站
 
@@ -225,6 +246,47 @@ src/
 | `delay_hours` | 定时发布 | 0 = 立即 |
 | `keep_files` | 上传后保留视频 | 默认删除；想留就勾 |
 | `max_new_per_channel` | 自动搬运时每频道最多几条 | 默认 5 |
+
+### 5.1 配置翻译（DeepSeek API / 免费引擎）
+
+翻译是可选的：不想要中文标题/简介，把 `desc_mode` 设为 `original` 即可，不用配任何 Key。
+
+**先选引擎**（`translate.engine`）：
+
+| 取值 | 说明 | 需要 Key |
+| --- | --- | --- |
+| `auto` | 优先用 LLM，失败自动回退免费引擎（推荐） | 可选 |
+| `llm` | 只用 LLM（DeepSeek 等） | 必须 |
+| `google` / `mymemory` | 免费机器翻译，质量一般、可能限速 | 不需要 |
+
+**配置 DeepSeek（推荐，便宜且中文自然）**
+
+1. 打开 https://platform.deepseek.com 注册并登录
+2. 在「充值」里充一点钱（按量计费，翻译一条视频的标题+简介通常只要几分钱）
+3. 左侧「API keys」→「创建 API key」→ 复制以 `sk-` 开头的字符串（**只显示一次**）
+4. 回到程序「设置」：
+   - `translate.engine` = `llm`（或 `auto`）
+   - `translate.llm_api` = `https://api.deepseek.com/v1`
+   - `translate.llm_model` = `deepseek-chat`
+   - `translate.llm_key` = 你复制的 `sk-...`
+5. 保存后去「单个搬运」抓一条视频测试，标题变中文就说明通了
+
+**用其他兼容 OpenAI 的服务**（硅基流动、OpenRouter、本机 Ollama 等）
+
+- 把 `llm_api` 换成对应地址（如 `https://api.siliconflow.cn/v1`、`http://127.0.0.1:11434/v1`）
+- `llm_model` 换成对方提供的模型名
+- `llm_key` 填对方的 Key（本机 Ollama 可随便填）
+
+**常见问题**
+
+| 现象 | 处理 |
+| --- | --- |
+| 标题没翻译 | 检查 engine 是否为 `llm`/`auto`，Key 是否填对、是否欠费 |
+| 报 401 / invalid key | Key 复制不完整或已删除，重新生成 |
+| 报 429 | 频率限制，等一会或换引擎 |
+| 翻译很慢 | 网络问题，给翻译请求也走代理（部分版本支持 `translate.proxy`） |
+
+> 🔒 API Key 只存在本机 `config.json`，不会写进日志、也不会进 Git 仓库。
 
 ### 6. 单个搬运
 
